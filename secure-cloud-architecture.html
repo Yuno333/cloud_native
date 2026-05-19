@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Cloud-Native Workload Architecture · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #060910;
+    --bg2:       #0d1117;
+    --bg3:       #111720;
+    --bg4:       #161d2a;
+    --border:    rgba(99,140,199,0.12);
+    --border2:   rgba(99,140,199,0.22);
+    --text:      #e8edf5;
+    --muted:     #7a8fa8;
+    --accent:    #3b82f6;
+    --accent2:   #22d3ee;
+    --green:     #34d399;
+    --amber:     #fbbf24;
+    --red:       #f87171;
+    --teal:      #2dd4bf;
+    --purple:    #a78bfa;
+    --mono:      'DM Mono', monospace;
+    --sans:      'DM Sans', sans-serif;
+    --display:   'Syne', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(59,130,246,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 100%);
+  }
+  .bg-glow {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 20% 10%, rgba(59,130,246,.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 80% 80%, rgba(34,211,238,.05) 0%, transparent 60%);
+  }
+
+  .layout { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: rgba(13,17,23,.9);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    backdrop-filter: blur(12px);
+  }
+  .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid var(--border); }
+  .logo-mark { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .logo-icon {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: #fff;
+    box-shadow: 0 0 20px rgba(59,130,246,.4);
+  }
+  .logo-text { font-family: var(--display); font-size: 14px; font-weight: 700; letter-spacing: -.2px; }
+  .logo-sub { font-size: 10px; color: var(--muted); font-family: var(--mono); letter-spacing: .05em; }
+
+  .sidebar-nav { padding: 16px 10px; flex: 1; overflow-y: auto; }
+  .nav-section-label {
+    font-size: 10px; font-weight: 500; color: var(--muted);
+    letter-spacing: .12em; text-transform: uppercase;
+    padding: 0 10px; margin: 16px 0 6px;
+  }
+  .nav-section-label:first-child { margin-top: 0; }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; border-radius: 8px;
+    cursor: pointer; transition: all .15s;
+    border: 1px solid transparent;
+    font-size: 13px; color: var(--muted);
+    position: relative;
+  }
+  .nav-item i { font-size: 15px; width: 18px; text-align: center; }
+  .nav-item:hover { background: var(--bg4); color: var(--text); }
+  .nav-item.active {
+    background: rgba(59,130,246,.1);
+    border-color: rgba(59,130,246,.25);
+    color: var(--text);
+  }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 25%; bottom: 25%;
+    width: 2px; border-radius: 99px; background: var(--accent);
+  }
+  .nav-badge {
+    margin-left: auto; font-size: 10px; font-family: var(--mono);
+    padding: 1px 6px; border-radius: 99px;
+    background: rgba(251,191,36,.15); color: var(--amber);
+  }
+  .nav-badge.green { background: rgba(52,211,153,.15); color: var(--green); }
+  .nav-badge.red { background: rgba(248,113,113,.15); color: var(--red); }
+
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  .main { flex: 1; overflow-y: auto; min-width: 0; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(6,9,16,.85); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .topbar-title { font-family: var(--display); font-size: 15px; font-weight: 600; flex: 1; }
+  .topbar-title span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; font-family: var(--sans); }
+  .topbar-chips { display: flex; gap: 8px; }
+  .chip {
+    font-size: 11px; padding: 4px 10px; border-radius: 99px;
+    border: 1px solid var(--border2); color: var(--muted);
+    font-family: var(--mono); cursor: default;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .chip.live { border-color: rgba(52,211,153,.3); color: var(--green); }
+  .chip.live i { font-size: 9px; animation: pulse 1.5s infinite; }
+
+  .page { display: none; padding: 28px 32px 48px; }
+  .page.active { display: block; animation: fadein .2s ease; }
+  @keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  .section-head { margin: 28px 0 16px; display: flex; align-items: baseline; gap: 10px; }
+  .section-head h2 { font-family: var(--display); font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .section-head .line { flex: 1; height: 1px; background: var(--border); }
+
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    position: relative; overflow: hidden; transition: border-color .2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.02) 0%, transparent 60%); pointer-events: none; }
+  .stat-lbl { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: .05em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .stat-lbl i { font-size: 13px; }
+  .stat-val { font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-val .unit { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+  .stat-val.c-green { color: var(--green); }
+  .stat-val.c-amber { color: var(--amber); }
+  .stat-val.c-blue  { color: var(--accent); }
+  .stat-val.c-teal  { color: var(--teal); }
+  .stat-trend { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .card { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
+  .card-title { font-family: var(--display); font-size: 13px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media(max-width:900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .alert-list { display: flex; flex-direction: column; gap: 8px; }
+  .alert-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg4); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+    transition: border-color .15s;
+  }
+  .alert-row:hover { border-color: var(--border2); }
+  .sev-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-title { font-size: 13px; font-weight: 500; }
+  .alert-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .sev-badge { font-size: 10px; padding: 3px 9px; border-radius: 99px; font-family: var(--mono); font-weight: 500; flex-shrink: 0; }
+  .sev-critical { background: rgba(248,113,113,.15); color: var(--red); border: 1px solid rgba(248,113,113,.25); }
+  .sev-high     { background: rgba(251,191,36,.12);  color: var(--amber); border: 1px solid rgba(251,191,36,.25); }
+  .sev-medium   { background: rgba(59,130,246,.12);  color: var(--accent); border: 1px solid rgba(59,130,246,.25); }
+  .sev-ok       { background: rgba(52,211,153,.12);  color: var(--green); border: 1px solid rgba(52,211,153,.25); }
+
+  .check-list { display: flex; flex-direction: column; gap: 6px; }
+  .check-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; border-radius: 8px;
+    background: var(--bg4); border: 1px solid var(--border); font-size: 13px; transition: border-color .15s;
+  }
+  .check-row:hover { border-color: var(--border2); }
+  .check-row i.ok   { color: var(--green); font-size: 15px; }
+  .check-row i.warn { color: var(--amber); font-size: 15px; }
+  .check-row i.fail { color: var(--red);   font-size: 15px; }
+  .check-row .ck-text { flex: 1; }
+  .check-row .ck-tag { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border2); color: var(--muted); }
+
+  .layer-list { display: flex; flex-direction: column; gap: 8px; }
+  .layer-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .layer-hdr { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; transition: background .15s; }
+  .layer-hdr:hover { background: var(--bg4); }
+  .layer-hdr .lh-icon { font-size: 17px; }
+  .layer-hdr .lh-name { font-family: var(--display); font-size: 14px; font-weight: 600; flex: 1; }
+  .layer-hdr .lh-badge { font-size: 10px; padding: 3px 9px; border-radius: 99px; font-family: var(--mono); }
+  .layer-hdr .lh-chev { font-size: 14px; color: var(--muted); transition: transform .2s; }
+  .layer-body { display: none; border-top: 1px solid var(--border); padding: 16px 20px; }
+  .layer-body.open { display: block; }
+  .layer-hdr .lh-chev.open { transform: rotate(180deg); }
+  .layer-desc { font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+  .comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .comp-card { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; transition: border-color .15s; }
+  .comp-card:hover { border-color: var(--border2); }
+  .comp-name { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+  .comp-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .comp-tag { display: inline-block; margin-top: 7px; font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 99px; }
+
+  .pipeline { display: flex; align-items: center; gap: 0; background: var(--bg4); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin-bottom: 14px; }
+  .pipe-step { text-align: center; flex-shrink: 0; min-width: 90px; }
+  .pipe-icon { font-size: 20px; color: var(--accent); margin-bottom: 4px; }
+  .pipe-name { font-size: 11px; font-weight: 500; }
+  .pipe-sub  { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .pipe-arr  { font-size: 16px; color: var(--border2); flex-shrink: 0; padding: 0 6px; }
+
+  .policy-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .policy-tbl th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border2); font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); font-weight: 500; text-transform: uppercase; }
+  .policy-tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .policy-tbl tr:last-child td { border-bottom: none; }
+  .policy-tbl tr:hover td { background: rgba(255,255,255,.02); }
+  .pol-pill { font-size: 10px; padding: 3px 9px; border-radius: 99px; font-family: var(--mono); display: inline-block; }
+
+  .timeline { padding-left: 28px; position: relative; }
+  .timeline::before { content:''; position:absolute; left:8px; top:10px; bottom:10px; width:1px; background:var(--border2); }
+  .tl-item { position: relative; padding-bottom: 28px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-dot { position: absolute; left: -24px; top: 4px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+  .tl-dot.done   { background: rgba(52,211,153,.2);  border-color: var(--green); box-shadow: 0 0 10px rgba(52,211,153,.3); }
+  .tl-dot.active { background: rgba(59,130,246,.2);  border-color: var(--accent); box-shadow: 0 0 10px rgba(59,130,246,.4); animation: tl-pulse 2s infinite; }
+  .tl-dot.todo   { background: var(--bg4); border-color: var(--border2); }
+  @keyframes tl-pulse { 0%,100%{box-shadow:0 0 6px rgba(59,130,246,.3)} 50%{box-shadow:0 0 14px rgba(59,130,246,.6)} }
+  .tl-phase { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+  .tl-title { font-family: var(--display); font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .tl-desc  { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 8px; }
+  .tl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tl-chip  { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border2); color: var(--muted); }
+
+  .stack-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .stack-row:last-child { border-bottom: none; }
+  .stack-key { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+
+  .score-wrap { display: flex; align-items: center; gap: 20px; background: var(--bg4); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+  .ring-info h3 { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--green); }
+  .ring-info p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .comp-bar-row { margin-bottom: 12px; }
+  .comp-bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .comp-bar-head .pct { font-family: var(--mono); color: var(--muted); }
+  .bar-track { height: 5px; background: var(--bg4); border-radius: 99px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 99px; }
+
+  .t-blue   { background: rgba(59,130,246,.15); color: #60a5fa; }
+  .t-teal   { background: rgba(34,211,238,.12); color: var(--teal); }
+  .t-green  { background: rgba(52,211,153,.12); color: var(--green); }
+  .t-amber  { background: rgba(251,191,36,.12); color: var(--amber); }
+  .t-red    { background: rgba(248,113,113,.12); color: var(--red); }
+  .t-purple { background: rgba(167,139,250,.12); color: var(--purple); }
+  .t-gray   { background: rgba(120,130,155,.12); color: var(--muted); }
+
+  @media(max-width:768px) {
+    .sidebar { display: none; }
+    .topbar { padding: 12px 16px; }
+    .page { padding: 20px 16px 48px; }
+    .topbar-chips { display: none; }
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon"><i class="ti ti-shield-lock"></i></div>
+        <div class="logo-text">CloudSecure</div>
+      </div>
+      <div class="logo-sub">AWS · AZURE · ZERO TRUST</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Dashboard</div>
+      <div class="nav-item active" onclick="nav(this,'overview')">
+        <i class="ti ti-layout-dashboard"></i> Overview
+        <span class="nav-badge red">4</span>
+      </div>
+      <div class="nav-section-label">Architecture</div>
+      <div class="nav-item" onclick="nav(this,'arch')">
+        <i class="ti ti-topology-star-ring-3"></i> Layers
+      </div>
+      <div class="nav-item" onclick="nav(this,'monitor')">
+        <i class="ti ti-radar"></i> Monitoring
+        <span class="nav-badge green">Live</span>
+      </div>
+      <div class="nav-section-label">Governance</div>
+      <div class="nav-item" onclick="nav(this,'policy')">
+        <i class="ti ti-file-certificate"></i> Policy &amp; Compliance
+      </div>
+      <div class="nav-item" onclick="nav(this,'roadmap')">
+        <i class="ti ti-map-2"></i> Roadmap
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>All systems operational<br>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">Last sync: just now</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">
+        Overview <span>Secure Cloud-Native Workload Architecture</span>
+      </div>
+      <div class="topbar-chips">
+        <div class="chip live"><i class="ti ti-circle-filled"></i> Live</div>
+        <div class="chip"><i class="ti ti-cloud" style="font-size:12px"></i> Multi-cloud</div>
+        <div class="chip"><i class="ti ti-clock" style="font-size:12px"></i> Real-time</div>
+      </div>
+    </div>
+
+    <!-- PAGE: OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-shield-check" style="color:var(--green)"></i> Security Score</div>
+          <div class="stat-val c-green">87<span class="unit">/100</span></div>
+          <div class="stat-trend">↑ +3 from last week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-alert-triangle" style="color:var(--amber)"></i> Open Alerts</div>
+          <div class="stat-val c-amber">4</div>
+          <div class="stat-trend">2 critical · 1 high · 1 medium</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-server" style="color:var(--accent)"></i> Workloads</div>
+          <div class="stat-val c-blue">12</div>
+          <div class="stat-trend">EKS × 7 · AKS × 5</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-circle-check" style="color:var(--teal)"></i> Compliance</div>
+          <div class="stat-val c-teal">94<span class="unit">%</span></div>
+          <div class="stat-trend">SOC 2 evidence in progress</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="section-head"><h2>Project Scope</h2><div class="line"></div></div>
+          <div class="card">
+            <p style="font-size:13px;color:var(--muted);line-height:1.8">
+              Design and deploy a hardened, cloud-native workload environment across <strong style="color:var(--text)">AWS and Azure</strong> using defence-in-depth principles. The architecture enforces zero-trust networking, automated threat detection, and continuous compliance with full infrastructure-as-code coverage.
+            </p>
+            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+              <div style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:8px;letter-spacing:.05em">PRIMARY GOALS</div>
+              <div class="check-list">
+                <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">Eliminate lateral movement risk</span></div>
+                <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">Achieve SOC 2 Type II readiness</span></div>
+                <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">MTTD below 5 minutes</span><span class="ck-tag">3.2 min ✓</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Tech Stack</h2><div class="line"></div></div>
+          <div class="card">
+            <div class="stack-row"><span class="stack-key">IaC</span><span><span class="comp-tag t-blue">Terraform</span> <span class="comp-tag t-teal">Bicep</span></span></div>
+            <div class="stack-row"><span class="stack-key">Containers</span><span><span class="comp-tag t-blue">EKS</span> <span class="comp-tag t-teal">AKS</span></span></div>
+            <div class="stack-row"><span class="stack-key">SIEM</span><span><span class="comp-tag t-purple">Microsoft Sentinel</span></span></div>
+            <div class="stack-row"><span class="stack-key">Secrets</span><span><span class="comp-tag t-gray">Secrets Manager</span> <span class="comp-tag t-teal">Key Vault</span></span></div>
+            <div class="stack-row"><span class="stack-key">Policy</span><span><span class="comp-tag t-green">OPA</span> <span class="comp-tag t-blue">AWS Config</span></span></div>
+            <div class="stack-row"><span class="stack-key">Detection</span><span><span class="comp-tag t-red">GuardDuty</span> <span class="comp-tag t-red">Defender</span></span></div>
+            <div class="stack-row"><span class="stack-key">Runtime sec</span><span><span class="comp-tag t-amber">Falco</span> <span class="comp-tag t-green">Kyverno</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>Recent Security Events</h2><div class="line"></div></div>
+      <div class="alert-list">
+        <div class="alert-row">
+          <div class="sev-dot" style="background:var(--red);box-shadow:0 0 8px rgba(248,113,113,.5)"></div>
+          <div class="alert-body"><div class="alert-title">Exposed S3 bucket detected</div><div class="alert-meta">AWS GuardDuty · us-east-1 · 14 min ago · Auto-remediation triggered</div></div>
+          <span class="sev-badge sev-critical">CRITICAL</span>
+        </div>
+        <div class="alert-row">
+          <div class="sev-dot" style="background:var(--amber);box-shadow:0 0 8px rgba(251,191,36,.4)"></div>
+          <div class="alert-body"><div class="alert-title">Privileged container runtime escape attempt</div><div class="alert-meta">AKS cluster · eastus · 1 hr ago · Blocked by Falco</div></div>
+          <span class="sev-badge sev-high">HIGH</span>
+        </div>
+        <div class="alert-row">
+          <div class="sev-dot" style="background:var(--accent);box-shadow:0 0 8px rgba(59,130,246,.4)"></div>
+          <div class="alert-body"><div class="alert-title">Unusual IAM role assumption pattern</div><div class="alert-meta">AWS CloudTrail · ap-southeast-1 · 3 hr ago · Under investigation</div></div>
+          <span class="sev-badge sev-medium">MEDIUM</span>
+        </div>
+        <div class="alert-row">
+          <div class="sev-dot" style="background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.4)"></div>
+          <div class="alert-body"><div class="alert-title">TLS certificate rotated successfully</div><div class="alert-meta">ACM · Azure Key Vault · 5 hr ago · All endpoints healthy</div></div>
+          <span class="sev-badge sev-ok">OK</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: ARCHITECTURE -->
+    <div class="page" id="page-arch">
+      <div class="section-head"><h2>Defence Layers</h2><div class="line"></div></div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.7">Five-tier defence-in-depth model. Click any layer to expand components and service details.</p>
+      <div class="layer-list">
+
+        <div class="layer-item">
+          <div class="layer-hdr" onclick="toggleLayer(this)">
+            <i class="ti ti-world lh-icon" style="color:var(--accent)"></i>
+            <span class="lh-name">Edge &amp; Ingress</span>
+            <span class="lh-badge t-blue">Internet-facing</span>
+            <i class="ti ti-chevron-down lh-chev"></i>
+          </div>
+          <div class="layer-body">
+            <p class="layer-desc">All external traffic enters through globally distributed edge services with WAF rules, rate limiting, DDoS protection, and TLS 1.3 enforcement. No origin IP is directly reachable.</p>
+            <div class="comp-grid">
+              <div class="comp-card"><div class="comp-name">AWS CloudFront</div><div class="comp-desc">CDN + edge caching with geo-restriction and signed URLs</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">Azure Front Door</div><div class="comp-desc">Global HTTP load balancer with WAF rule sets (OWASP)</div><span class="comp-tag t-teal">Azure</span></div>
+              <div class="comp-card"><div class="comp-name">AWS WAF v2</div><div class="comp-desc">OWASP Top 10 managed rules + custom rate-limit rules</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">DDoS Protection</div><div class="comp-desc">Shield Advanced (AWS) + DDoS Standard (Azure)</div><span class="comp-tag t-gray">Both</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-item">
+          <div class="layer-hdr" onclick="toggleLayer(this)">
+            <i class="ti ti-network lh-icon" style="color:var(--teal)"></i>
+            <span class="lh-name">Network &amp; Zero Trust</span>
+            <span class="lh-badge t-teal">Private only</span>
+            <i class="ti ti-chevron-down lh-chev"></i>
+          </div>
+          <div class="layer-body">
+            <p class="layer-desc">Hub-and-spoke VPC/VNet topology with private subnets only. Micro-segmentation via security groups and NSGs. No public IPs on workload instances. Private endpoints for all PaaS services.</p>
+            <div class="comp-grid">
+              <div class="comp-card"><div class="comp-name">VPC (AWS)</div><div class="comp-desc">3-tier subnet: public, private-app, private-data</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">VNet (Azure)</div><div class="comp-desc">Hub-spoke peering with forced tunnelling enabled</div><span class="comp-tag t-teal">Azure</span></div>
+              <div class="comp-card"><div class="comp-name">PrivateLink</div><div class="comp-desc">All service endpoints via private DNS resolution</div><span class="comp-tag t-gray">Both</span></div>
+              <div class="comp-card"><div class="comp-name">Network Firewall</div><div class="comp-desc">AWS ANFW + Azure Firewall Premium with TLS inspection</div><span class="comp-tag t-gray">Both</span></div>
+              <div class="comp-card"><div class="comp-name">Transit Gateway</div><div class="comp-desc">Centralised inter-VPC routing with route isolation</div><span class="comp-tag t-blue">AWS</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-item">
+          <div class="layer-hdr" onclick="toggleLayer(this)">
+            <i class="ti ti-container lh-icon" style="color:var(--amber)"></i>
+            <span class="lh-name">Compute &amp; Containers</span>
+            <span class="lh-badge t-amber">Workloads</span>
+            <i class="ti ti-chevron-down lh-chev"></i>
+          </div>
+          <div class="layer-body">
+            <p class="layer-desc">All workloads run in containers with read-only filesystems, non-root users, and Pod Security Standards (restricted). Supply-chain security via image signing and admission controllers.</p>
+            <div class="comp-grid">
+              <div class="comp-card"><div class="comp-name">Amazon EKS</div><div class="comp-desc">Managed K8s with IRSA for pod-level IAM scoping</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">Azure AKS</div><div class="comp-desc">Workload Identity + Azure AD pod identity federation</div><span class="comp-tag t-teal">Azure</span></div>
+              <div class="comp-card"><div class="comp-name">Falco</div><div class="comp-desc">Runtime anomaly detection at the syscall level</div><span class="comp-tag t-red">Security</span></div>
+              <div class="comp-card"><div class="comp-name">Kyverno</div><div class="comp-desc">Policy-as-code admission controller for K8s resources</div><span class="comp-tag t-green">Policy</span></div>
+              <div class="comp-card"><div class="comp-name">Cosign + Rekor</div><div class="comp-desc">Container image signing and transparency log</div><span class="comp-tag t-gray">Supply chain</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-item">
+          <div class="layer-hdr" onclick="toggleLayer(this)">
+            <i class="ti ti-lock lh-icon" style="color:var(--red)"></i>
+            <span class="lh-name">Identity &amp; Access</span>
+            <span class="lh-badge t-red">Zero Trust</span>
+            <i class="ti ti-chevron-down lh-chev"></i>
+          </div>
+          <div class="layer-body">
+            <p class="layer-desc">Least-privilege IAM enforced everywhere. No long-lived credentials — all access via short-lived tokens. MFA enforced for all human identities. Service-to-service auth via SPIFFE/SPIRE mTLS.</p>
+            <div class="comp-grid">
+              <div class="comp-card"><div class="comp-name">AWS IAM + SCP</div><div class="comp-desc">Service Control Policies at org level + Permission Boundaries</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">Azure AD / Entra</div><div class="comp-desc">Conditional Access + PIM for privileged role activation</div><span class="comp-tag t-teal">Azure</span></div>
+              <div class="comp-card"><div class="comp-name">SPIFFE/SPIRE</div><div class="comp-desc">Workload identity federation — mTLS everywhere</div><span class="comp-tag t-gray">Both</span></div>
+              <div class="comp-card"><div class="comp-name">Secrets Manager</div><div class="comp-desc">Dynamic secrets with auto-rotation, &lt;24h TTL</div><span class="comp-tag t-gray">Both</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-item">
+          <div class="layer-hdr" onclick="toggleLayer(this)">
+            <i class="ti ti-database lh-icon" style="color:var(--green)"></i>
+            <span class="lh-name">Data &amp; Storage</span>
+            <span class="lh-badge t-green">Encrypted</span>
+            <i class="ti ti-chevron-down lh-chev"></i>
+          </div>
+          <div class="layer-body">
+            <p class="layer-desc">All data encrypted at rest (AES-256) and in transit (TLS 1.3). Customer-managed keys via KMS/AKV. S3/Blob access via VPC endpoints only. Classification tags drive retention and access policy.</p>
+            <div class="comp-grid">
+              <div class="comp-card"><div class="comp-name">AWS RDS Aurora</div><div class="comp-desc">Encrypted, multi-AZ, IAM DB Auth, no public access</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">Azure SQL MI</div><div class="comp-desc">Managed instance in private VNet, TDE + CMK</div><span class="comp-tag t-teal">Azure</span></div>
+              <div class="comp-card"><div class="comp-name">S3 + Macie</div><div class="comp-desc">Intelligent PII detection and auto classification</div><span class="comp-tag t-blue">AWS</span></div>
+              <div class="comp-card"><div class="comp-name">AWS KMS / AKV</div><div class="comp-desc">FIPS 140-2 Level 3 HSM-backed key management</div><span class="comp-tag t-gray">Both</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PAGE: MONITORING -->
+    <div class="page" id="page-monitor">
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-clock" style="color:var(--green)"></i> MTTD</div>
+          <div class="stat-val c-green">3.2<span class="unit"> min</span></div>
+          <div class="stat-trend">Target: &lt;5 min ✓</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-refresh" style="color:var(--amber)"></i> MTTR</div>
+          <div class="stat-val c-amber">18<span class="unit"> min</span></div>
+          <div class="stat-trend">Target: &lt;30 min ✓</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-eye" style="color:var(--accent)"></i> Events / day</div>
+          <div class="stat-val c-blue">142k</div>
+          <div class="stat-trend">Ingested into Sentinel</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl"><i class="ti ti-robot" style="color:var(--teal)"></i> Auto-remediated</div>
+          <div class="stat-val c-teal">78<span class="unit">%</span></div>
+          <div class="stat-trend">No human intervention needed</div>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>Detection Pipeline</h2><div class="line"></div></div>
+      <div class="pipeline">
+        <div class="pipe-step"><div class="pipe-icon"><i class="ti ti-server-2"></i></div><div class="pipe-name">Log Collection</div><div class="pipe-sub">CloudWatch · Monitor</div></div>
+        <div class="pipe-arr"><i class="ti ti-arrow-right"></i></div>
+        <div class="pipe-step"><div class="pipe-icon"><i class="ti ti-wave-sine"></i></div><div class="pipe-name">Aggregation</div><div class="pipe-sub">Kinesis · Event Hub</div></div>
+        <div class="pipe-arr"><i class="ti ti-arrow-right"></i></div>
+        <div class="pipe-step"><div class="pipe-icon"><i class="ti ti-chart-radar"></i></div><div class="pipe-name">SIEM</div><div class="pipe-sub">Microsoft Sentinel</div></div>
+        <div class="pipe-arr"><i class="ti ti-arrow-right"></i></div>
+        <div class="pipe-step"><div class="pipe-icon"><i class="ti ti-radar-2"></i></div><div class="pipe-name">Detection</div><div class="pipe-sub">Rules · ML anomaly</div></div>
+        <div class="pipe-arr"><i class="ti ti-arrow-right"></i></div>
+        <div class="pipe-step"><div class="pipe-icon"><i class="ti ti-bolt"></i></div><div class="pipe-name">Response</div><div class="pipe-sub">Logic Apps · Lambda</div></div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="section-head"><h2>Detection Sources</h2><div class="line"></div></div>
+          <div class="check-list">
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">AWS GuardDuty — threat intel + ML detection</span><span class="ck-tag">Active</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">Microsoft Defender for Cloud — CWPP + CSPM</span><span class="ck-tag">Active</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">Falco — K8s runtime syscall monitoring</span><span class="ck-tag">Active</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">AWS CloudTrail — API audit, 365-day retention</span><span class="ck-tag">Active</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">VPC + NSG Flow Logs — network telemetry</span><span class="ck-tag">Active</span></div>
+            <div class="check-row"><i class="ti ti-alert-triangle warn"></i><span class="ck-text">AWS Macie — S3 PII classification</span><span class="ck-tag">Partial</span></div>
+            <div class="check-row"><i class="ti ti-x fail"></i><span class="ck-text">ECR Inspector v2 — image vuln scanning</span><span class="ck-tag">Pending</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Automated Playbooks</h2><div class="line"></div></div>
+          <div class="comp-grid" style="grid-template-columns:1fr 1fr">
+            <div class="comp-card"><div class="comp-name">Exposed resource</div><div class="comp-desc">Quarantine, revoke public access, page on-call</div><span class="comp-tag t-red">Critical</span></div>
+            <div class="comp-card"><div class="comp-name">Credential leak</div><div class="comp-desc">Disable keys, rotate secrets, invalidate sessions</div><span class="comp-tag t-red">Critical</span></div>
+            <div class="comp-card"><div class="comp-name">Anomalous login</div><div class="comp-desc">Step-up MFA, session freeze, alert SecOps</div><span class="comp-tag t-amber">High</span></div>
+            <div class="comp-card"><div class="comp-name">Crypto mining</div><div class="comp-desc">Kill container, isolate node, snapshot for forensics</div><span class="comp-tag t-amber">High</span></div>
+            <div class="comp-card"><div class="comp-name">Policy drift</div><div class="comp-desc">Auto-reconcile via Terraform + config baseline</div><span class="comp-tag t-blue">Medium</span></div>
+            <div class="comp-card"><div class="comp-name">Cert expiry</div><div class="comp-desc">Trigger ACM / AKV auto-renewal 30 days prior</div><span class="comp-tag t-green">Low</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: POLICY -->
+    <div class="page" id="page-policy">
+      <div class="two-col">
+        <div>
+          <div class="section-head"><h2>Security Posture Score</h2><div class="line"></div></div>
+          <div class="score-wrap">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(99,140,199,.15)" stroke-width="8"/>
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#34d399" stroke-width="8"
+                stroke-dasharray="201" stroke-dashoffset="26" stroke-linecap="round"
+                transform="rotate(-90 40 40)"/>
+            </svg>
+            <div class="ring-info">
+              <h3>87 / 100</h3>
+              <p>Good — 3 findings to resolve for 90+</p>
+              <div style="margin-top:10px;font-size:11px;font-family:var(--mono);color:var(--muted)">
+                <span style="color:var(--green)">■</span> 94% controls passing
+              </div>
+            </div>
+          </div>
+          <div class="section-head"><h2>Compliance Benchmarks</h2><div class="line"></div></div>
+          <div class="card" style="padding:16px 20px">
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>CIS AWS Benchmark v1.5</span><span class="pct">94%</span></div><div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--green)"></div></div></div>
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>CIS Azure Benchmark v2.0</span><span class="pct">91%</span></div><div class="bar-track"><div class="bar-fill" style="width:91%;background:var(--teal)"></div></div></div>
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>NIST 800-53 Rev 5</span><span class="pct">88%</span></div><div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--accent)"></div></div></div>
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>SOC 2 Type II readiness</span><span class="pct">72%</span></div><div class="bar-track"><div class="bar-fill" style="width:72%;background:var(--amber)"></div></div></div>
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>ISO 27001</span><span class="pct">65%</span></div><div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--amber)"></div></div></div>
+            <div class="comp-bar-row"><div class="comp-bar-head"><span>PCI DSS v4</span><span class="pct">12%</span></div><div class="bar-track"><div class="bar-fill" style="width:12%;background:var(--red)"></div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Compliance Status</h2><div class="line"></div></div>
+          <div class="check-list">
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">CIS AWS Benchmark v1.5 — 94% controls</span><span class="ck-tag">AWS Config</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">CIS Azure Benchmark v2.0 — 91% controls</span><span class="ck-tag">Defender CSPM</span></div>
+            <div class="check-row"><i class="ti ti-check ok"></i><span class="ck-text">NIST 800-53 Rev 5 — moderate baseline</span><span class="ck-tag">Policy</span></div>
+            <div class="check-row"><i class="ti ti-alert-triangle warn"></i><span class="ck-text">SOC 2 Type II — evidence collection ongoing</span><span class="ck-tag">In progress</span></div>
+            <div class="check-row"><i class="ti ti-alert-triangle warn"></i><span class="ck-text">ISO 27001 — gap remediation ongoing</span><span class="ck-tag">In progress</span></div>
+            <div class="check-row"><i class="ti ti-x fail"></i><span class="ck-text">PCI DSS v4 — scoping not yet started</span><span class="ck-tag">Not started</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-head"><h2>Policy Rule Book</h2><div class="line"></div></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="policy-tbl">
+          <thead>
+            <tr><th>Rule</th><th>Scope</th><th>Enforcement</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>No public S3 buckets</td><td>AWS Org</td><td>SCP + AWS Config</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>MFA required on all IAM users</td><td>AWS Org</td><td>SCP deny</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>No root account API keys</td><td>AWS Org</td><td>AWS Config rule</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>All blobs require private access</td><td>Azure Sub</td><td>Azure Policy</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>Approved regions only</td><td>Both</td><td>SCP + Azure Policy</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>Encryption at rest required</td><td>Both</td><td>Terraform sentinel</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>No SSH from 0.0.0.0/0</td><td>Both</td><td>SG / NSG check</td><td><span class="pol-pill t-green">Enforced</span></td></tr>
+            <tr><td>Container must be non-root</td><td>EKS / AKS</td><td>Kyverno ClusterPolicy</td><td><span class="pol-pill t-teal">Audit mode</span></td></tr>
+            <tr><td>Image must be signed (Cosign)</td><td>EKS / AKS</td><td>Kyverno + Cosign</td><td><span class="pol-pill t-amber">Partial</span></td></tr>
+            <tr><td>Privileged containers blocked</td><td>K8s</td><td>OPA / Gatekeeper</td><td><span class="pol-pill t-red">Violating ×2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAGE: ROADMAP -->
+    <div class="page" id="page-roadmap">
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-check" style="color:var(--green)"></i> Phases done</div><div class="stat-val c-green">2<span class="unit"> / 5</span></div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-clock" style="color:var(--accent)"></i> Current week</div><div class="stat-val c-blue">7<span class="unit"> of 16</span></div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-calendar" style="color:var(--teal)"></i> Remaining</div><div class="stat-val c-teal">9<span class="unit"> weeks</span></div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-activity" style="color:var(--green)"></i> On track</div><div class="stat-val c-green">Yes</div></div>
+      </div>
+      <div class="section-head"><h2>Delivery Phases</h2><div class="line"></div></div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-phase">Phase 1 · Weeks 1–3</div>
+          <div class="tl-title">Foundation &amp; Network Topology</div>
+          <div class="tl-desc">Hub-and-spoke VPC/VNet design, IAM baseline, Terraform remote state backend, centralised logging pipeline. All core infrastructure provisioned and peer-reviewed.</div>
+          <div class="tl-chips"><span class="tl-chip">Completed</span><span class="tl-chip">AWS</span><span class="tl-chip">Azure</span><span class="tl-chip">Terraform</span></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-phase">Phase 2 · Weeks 4–6</div>
+          <div class="tl-title">Compute &amp; Container Hardening</div>
+          <div class="tl-desc">EKS + AKS provisioned with Pod Security Standards (restricted), Falco + Kyverno deployed, IRSA and Workload Identity configured, Cosign image signing pipeline wired to CI/CD.</div>
+          <div class="tl-chips"><span class="tl-chip">Completed</span><span class="tl-chip">EKS</span><span class="tl-chip">AKS</span><span class="tl-chip">Falco</span><span class="tl-chip">Kyverno</span></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot active"></div>
+          <div class="tl-phase">Phase 3 · Weeks 7–9 · Current</div>
+          <div class="tl-title">Security Monitoring &amp; Auto-Remediation</div>
+          <div class="tl-desc">GuardDuty + Defender for Cloud activation, Microsoft Sentinel workspace, custom analytics rules, first 10 auto-remediation playbooks via Logic Apps + Lambda, MTTD validation below 5 min.</div>
+          <div class="tl-chips"><span class="tl-chip">In progress</span><span class="tl-chip">Sentinel</span><span class="tl-chip">GuardDuty</span><span class="tl-chip">Defender</span></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot todo"></div>
+          <div class="tl-phase">Phase 4 · Weeks 10–12</div>
+          <div class="tl-title">Data &amp; Supply Chain Security</div>
+          <div class="tl-desc">Full Macie coverage, ECR Inspector v2 rollout, SBOM generation in pipeline, database CMK migration, S3 Object Lock for immutable audit logs.</div>
+          <div class="tl-chips"><span class="tl-chip">Upcoming</span><span class="tl-chip">Macie</span><span class="tl-chip">SBOM</span><span class="tl-chip">Data</span></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot todo"></div>
+          <div class="tl-phase">Phase 5 · Weeks 13–16</div>
+          <div class="tl-title">Compliance &amp; Audit Readiness</div>
+          <div class="tl-desc">SOC 2 evidence automation via Vanta, CIS benchmark 98% target, external penetration test + remediation, full runbook documentation, disaster recovery simulation and sign-off.</div>
+          <div class="tl-chips"><span class="tl-chip">Upcoming</span><span class="tl-chip">SOC 2</span><span class="tl-chip">Pen test</span><span class="tl-chip">DR</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const pageLabels = {
+    overview: 'Overview',
+    arch:     'Architecture',
+    monitor:  'Monitoring',
+    policy:   'Policy & Compliance',
+    roadmap:  'Roadmap'
+  };
+
+  function nav(el, id) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('page-' + id).classList.add('active');
+    document.getElementById('topbar-title').innerHTML =
+      pageLabels[id] + ' <span>Secure Cloud-Native Workload Architecture</span>';
+  }
+
+  function toggleLayer(hdr) {
+    const body = hdr.nextElementSibling;
+    const chev = hdr.querySelector('.lh-chev');
+    const open = body.classList.contains('open');
+    body.classList.toggle('open', !open);
+    chev.classList.toggle('open', !open);
+  }
+</script>
+</body>
+</html>
